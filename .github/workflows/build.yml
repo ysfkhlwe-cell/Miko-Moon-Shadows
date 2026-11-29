@@ -1,5 +1,4 @@
-
-name: Inspect Miko Project
+name: Build Miko APK
 
 'on':
   workflow_dispatch:
@@ -8,19 +7,40 @@ name: Inspect Miko Project
       - main
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Download project
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inspect ZIP
-        run: |
-          ZIP_FILE=$(find . -maxdepth 1 -iname '*.zip' -print -quit)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ZIP file not found"
-            exit 1
-          fi
-          echo "Found: $ZIP_FILE"
-          unzip -l "$ZIP_FILE"
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract Miko
+        run: |
+          mkdir project
+          unzip -q "لعبة ميكو.zip" -d project
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle -p project/MikoShadowGame assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Miko-APK
+          path: project/MikoShadowGame/app/build/outputs/apk/debug/*.apk
